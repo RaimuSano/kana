@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>理系おみくじ - 決定論的・確率的未来予測システム</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #c0392b;
+            --neutral: #95a5a6;
+        }
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            width: 95%;
+            max-width: 650px;
+            text-align: center;
+        }
+        h1 {
+            color: var(--primary);
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .mode-selector {
+            display: flex;
+            background: #edf2f7;
+            padding: 5px;
+            border-radius: 50px;
+            margin-bottom: 30px;
+        }
+        .btn-mode {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 50px;
+            font-weight: bold;
+            color: #718096;
+            transition: 0.3s;
+        }
+        .btn-mode.active {
+            background: white;
+            color: var(--accent);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        /* アニメーション演出 */
+        #loading-view {
+            display: none;
+            padding: 50px 0;
+        }
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            width: 0%;
+        }
+        .loading-log { font-family: 'Courier New', monospace; font-size: 0.8rem; color: #718096; }
+
+        /* 結果エリア */
+        #result-view { min-height: 350px; }
+        .report-card {
+            text-align: left;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 30px;
+            background: #ffffff;
+            position: relative;
+        }
+        .daily-bg {
+            background-image: 
+                linear-gradient(#e1e8ed 1px, transparent 1px),
+                linear-gradient(90deg, #e1e8ed 1px, transparent 1px);
+            background-size: 25px 25px;
+        }
+        .rank-display {
+            font-size: 4rem;
+            font-weight: 900;
+            text-align: center;
+            margin: 10px 0;
+            line-height: 1;
+        }
+        .comment-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin: 20px 0;
+            padding-left: 15px;
+            border-left: 5px solid var(--accent);
+        }
+        .grid-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .info-item {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #edf2f7;
+        }
+        .label { font-size: 0.75rem; color: #a0aec0; font-weight: bold; margin-bottom: 5px; display: block; }
+        .val { font-size: 0.95rem; font-weight: bold; color: #2d3748; }
+        .theorem-desc { font-size: 0.8rem; color: #4a5568; font-weight: normal; margin-top: 4px; display: block; }
+
+        .action-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 25px;
+            box-shadow: 0 5px 0 #1a252f;
+        }
+        .action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1a252f; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>理系おみくじ</h1>
+    
+    <div class="mode-selector">
+        <button id="mode-rand" class="btn-mode active" onclick="setMode('random')">自由観測</button>
+        <button id="mode-daily" class="btn-mode" onclick="setMode('daily')">定常観測(1日1回)</button>
+    </div>
+
+    <div id="loading-view">
+        <div class="loading-log" id="log-text">Initializing sensor array...</div>
+        <div class="progress-container"><div class="progress-bar" id="p-bar"></div></div>
+        <div class="loading-log">Monte Carlo Simulation in progress...</div>
+    </div>
+
+    <div id="result-view">
+        <p style="color:#a0aec0; margin-top:100px;">
+            観測を実行して、波動関数を収縮させてください。
+        </p>
+    </div>
+
+    <button id="draw-btn" class="action-btn" onclick="runSimulation()">観測を実行</button>
+</div>
+
+<script>
+let currentMode = 'random';
+
+const fortuneData = {
+    "大吉": [
+        "室温超伝導が達成されました。あなたの行く手を阻む抵抗はゼロです。",
+        "収率100%：不純物は一切含まれていません。完璧な反応経路を歩んでいます。",
+        "全DNA配列の修復が完了。テロメアが劇的に伸長するほどの生命力に溢れています。",
+        "系のエントロピーが奇跡的に減少。秩序ある完璧な一日になります。",
+        "理想気体の状態方程式が完全に成立。外部からの圧力に屈することはありません。",
+        "酵素活性が最適条件で最大化。代謝がこれまでにない速度で進みます。",
+        "シュレディンガーの猫は生存状態で確定。不確定性は解消されました。",
+        "全ての変数が独立で目的関数が凸集合です。最適解は既に手の中にあります。",
+        "ヘリウム並みの安定感。不純な誘惑と反応することなく孤高の幸せを保てます。",
+        "全てのPCRサイクルが効率100%で終了。望んだ通りの増幅が約束されています。"
+    ],
+    "中吉": [
+        "S/N比が極めて良好です。ノイズの中から幸運のシグナルを確実に抽出できます。",
+        "ル・シャトリエの原理により、ストレスを打ち消す方向に平衡が移動します。",
+        "ホメオスタシスが完璧に機能。心身ともに定常状態を維持できるでしょう。",
+        "層流（Laminar flow）状態。乱れのないスムーズな進行が期待できます。",
+        "触媒が有効に機能。最小限の努力で最大の成果が得られるでしょう。",
+        "表現型が理想的です。環境との相互作用が良好で、適応度が向上しています。",
+        "第一原理計算の結果、今日の運勢は収束しました。安定した一日です。",
+        "共鳴構造が安定しています。多少の衝撃では壊れない強固なメンタルを維持できます。",
+        "ATP産生量が需要を上回りました。エネルギーに満ち溢れた行動が可能です。",
+        "分散が小さく、期待値通りの結果が得られる堅実な一日になるでしょう。"
+    ],
+    "小吉": [
+        "系は局所的な安定点にあります。大きな変化はありませんが、平穏な状態です。",
+        "水素結合並みの適度な結びつき。重すぎず軽すぎない関係を楽しめるでしょう。",
+        "細胞分裂は正常です。目立った変異もなく、コピーミスも許容範囲内です。",
+        "摩擦係数が想定より低めです。多少の滑り込みセーフが期待できるでしょう。",
+        "希薄溶液のように、周囲との干渉が少なく自分のペースを保てる一日です。",
+        "ミカエリス・メンテン定数が最適です。仕事を効率よく処理できます。",
+        "ニュートン力学の範囲で予測可能な、安全な軌道を描いて一日が過ぎます。",
+        "不斉炭素原子のような、あなただけのユニークな個性が輝くチャンスがあります。",
+        "光合成の効率がわずかに向上。自己完結型のエネルギー充足が可能です。",
+        "有効数字の範囲内では、今日のあなたの失敗は「ゼロ」と見なされます。"
+    ],
+    "末吉": [
+        "級数展開の第1項のみで近似可能です。複雑に考えなければ何とかなります。",
+        "可逆反応です。失敗しても元の状態に戻れるので、過度な心配は不要です。",
+        "休眠状態の種子のような時期。今は代謝を抑え、好機を待つのが吉です。",
+        "熱力学第二法則には逆らえませんが、エントロピー増大は緩やかです。",
+        "飽和溶液一歩手前。これ以上予定を詰め込むと、何かが結晶化（破綻）します。",
+        "適応放散の過程にあります。今は試行錯誤を繰り返し、居場所を探すべきです。",
+        "ブラウン運動程度の微小な進展があります。止まっていないだけマシです。",
+        "緩衝液のような一日。多少のトラブルも周囲が吸収してくれますが、進展も緩慢。",
+        "共生関係を大切に。一人の能力よりも、他者との相互作用に頼るのが得策です。",
+        "計算結果にわずかなバイアスがありますが、キャリブレーションで修正可能です。"
+    ],
+    "凶": [
+        "ヤコビ行列の行列式が0に接近。系の制御が困難になる特異点付近にいます。",
+        "副反応が主反応を上回りました。意図しないトラブルに時間を奪われそうです。",
+        "細胞内に老廃物が蓄積気味。オートファジー（自食作用）による浄化が必要です。",
+        "情報落ちが発生。大事な連絡やデータの端数が消える恐れがあります。",
+        "立体障害により、物事がスムーズに進みません。アプローチを変えましょう。",
+        "免疫系が過剰反応。身内からの批判や自己嫌悪に注意してください。",
+        "カオス理論の初期値鋭敏性が作用。朝の小さなミスが午後の大惨事を招きます。",
+        "遷移状態の障壁が高すぎ、現状を突破するには莫大なコストがかかります。",
+        "選択圧が強まっています。生き残るために、望まない変化を強いられるかも。",
+        "計算資源が不足。脳内のメモリが足りず、スタックオーバーフローの危険。"
+    ],
+    "大凶": [
+        "おめでとうございます。全プロセスはセグメンテーション違反により強制終了しました。",
+        "エントロピーが最大化。もはやこの宇宙から有効な仕事を取り出すことは不可能です。",
+        "あなたの存在は統計的に有意なエラーとして検出されました。再起動を推奨します。",
+        "収率0%：今日の努力は、全て不純物としてドラフトに吸い込まれていきました。",
+        "アポトーシス（細胞死）のシグナルを受信。大人しく寝るのが唯一の戦略です。",
+        "0での除算を試みましたね？ 現実が定義不能（NaN）な領域へ突入しました。",
+        "全ての反応が平衡に達しました。何も起きない、何も変わらない。時間は停止しました。",
+        "遺伝子レベルで全タスクへの耐性を喪失。接触する全ての予定がアレルゲンです。",
+        "事象の地平線を越えました。外部からの助言（光）すら、あなたには届きません。",
+        "観測されるまでもなく不運な状態で確定。重ね合わせの余地すらありません。"
+    ]
+};
+
+const items = ["キムワイプ S-200", "テフロン製撹拌子", "パラフィルム", "ノギス", "マイクロピペット", "液体窒素", "基準分銅", "関数電卓", "無塵衣", "実験ノート"];
+
+const theorems = [
+    {n: "ネーターの定理", d: "対称性があるところ、必ず保存則が存在します。"},
+    {n: "オイラーの等式", d: "全く無関係に見える諸要素が、一つの真理に収束します。"},
+    {n: "中心極限定理", d: "試行回数を増やせば、結果は必ず安定した分布に従います。"},
+    {n: "ベイズの定理", d: "新しい情報（事後確率）を得ることで、確信度が更新されます。"},
+    {n: "ハイゼンベルクの不確定性原理", d: "全てを正確に知ることは不可能です。遊びを大切に。"},
+    {n: "フェルマーの最終定理", d: "証明には時間がかかりますが、真理は常にそこにあります。"},
+    {n: "熱力学第二法則", d: "放置すれば崩壊します。意識的なエネルギー注入が必要です。"},
+    {n: "ハーディ・ワインベルグの法則", d: "理想的な環境下では、あなたの価値は不変です。"},
+    {n: "中心ドグマ", d: "情報の流れは一方向。迷わず突き進むことが肝要です。"},
+    {n: "ル・シャトリエの原理", d: "変化に対し、系はそれを和らげる方向に動きます。"}
+];
+
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-rand').classList.toggle('active', mode === 'random');
+    document.getElementById('mode-daily').classList.toggle('active', mode === 'daily');
+    document.getElementById('result-view').innerHTML = '<p style="color:#a0aec0; margin-top:100px;">観測モードを切り替えました。</p>';
+}
+
+function runSimulation() {
+    const today = new Date().toLocaleDateString();
+    if (currentMode === 'daily') {
+        const saved = localStorage.getItem('rikei_omikuji_v32');
+        if (saved) {
+            const data = JSON.parse(saved);
+            if (data.date === today) {
+                render(data);
+                return;
+            }
+        }
+    }
+
+    document.getElementById('result-view').style.display = 'none';
+    document.getElementById('loading-view').style.display = 'block';
+    document.getElementById('draw-btn').disabled = true;
+
+    let p = 0;
+    const log = document.getElementById('log-text');
+    const pBar = document.getElementById('p-bar');
+    const logs = ["Loading Database...", "Generating Random Seeds...", "Collapsing Wavefunctions...", "Calculating Eigenvalues...", "Finalizing Data..."];
+
+    const timer = setInterval(() => {
+        p += 2;
+        pBar.style.width = p + "%";
+        if (p % 20 === 0) log.innerText = logs[p/20 - 1] || logs[4];
+        if (p >= 100) {
+            clearInterval(timer);
+            const result = generateResult();
+            if (currentMode === 'daily') {
+                result.date = today;
+                localStorage.setItem('rikei_omikuji_v32', JSON.stringify(result));
+            }
+            render(result);
+        }
+    }, 30);
+}
+
+function generateResult() {
+    const ranks = ["大吉", "中吉", "小吉", "末吉", "凶", "大凶"];
+    const weights = [0.05, 0.15, 0.30, 0.30, 0.15, 0.05];
+    let r = Math.random(), acc = 0, rank = "末吉";
+    for (let i = 0; i < ranks.length; i++) {
+        acc += weights[i];
+        if (r < acc) { rank = ranks[i]; break; }
+    }
+    return {
+        rank: rank,
+        comment: fortuneData[rank][Math.floor(Math.random() * 10)],
+        item: items[Math.floor(Math.random() * items.length)],
+        theorem: theorems[Math.floor(Math.random() * theorems.length)],
+        isDaily: currentMode === 'daily'
+    };
+}
+
+function render(data) {
+    document.getElementById('loading-view').style.display = 'none';
+    const view = document.getElementById('result-view');
+    view.style.display = 'block';
+    document.getElementById('draw-btn').disabled = false;
+
+    let color = "#3498db";
+    if (data.rank === "大吉") color = "#e67e22";
+    if (data.rank === "大凶") color = "#c0392b";
+    if (data.rank === "凶") color = "#7f8c8d";
+
+    const dailyClass = data.isDaily ? "daily-bg" : "";
+
+    view.innerHTML = `
+        <div class="report-card ${dailyClass}">
+            <div style="font-size:0.7rem; font-weight:bold; color:${color}; margin-bottom:5px;">
+                ${data.isDaily ? "PRECISE ANALYTICAL REPORT" : "STOCHASTIC OBSERVATION DATA"}
+            </div>
+            <div class="rank-display" style="color:${color}">${data.rank}</div>
+            <div class="comment-text" style="border-color:${color}">${data.comment}</div>
+            
+            <div class="grid-info">
+                <div class="info-item">
+                    <span class="label">ラッキーアイテム</span>
+                    <span class="val">${data.item}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">ラッキー定理</span>
+                    <span class="val">${data.theorem.n}
+                        <span class="theorem-desc">${data.theorem.d}</span>
+                    </span>
+                </div>
+            </div>
+            ${data.isDaily ? `<p style="font-size:0.7rem; color:#999; margin-top:15px; text-align:right;">
+                ※このデータは24時間固定されます。本日の系は決定論的です。
+            </p>` : ''}
+        </div>
+    `;
+}
+</script>
+
+</body>
+</html>

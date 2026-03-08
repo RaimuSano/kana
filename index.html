@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>理系おみくじ - 決定論的・確率的未来予測システム</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>理系おみくじ & 10連アイテムガチャ Ver.3.0</title>
     <style>
         :root {
             --primary: #2c3e50;
@@ -10,6 +11,10 @@
             --success: #27ae60;
             --danger: #c0392b;
             --neutral: #95a5a6;
+            --tier-n: #95a5a6;
+            --tier-r: #3498db;
+            --tier-sr: #9b59b6;
+            --tier-ur: #f1c40f;
         }
         body {
             font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
@@ -20,155 +25,162 @@
             min-height: 100vh;
             margin: 0;
             color: #333;
+            padding: 20px;
         }
         .container {
             background: white;
-            padding: 2.5rem;
+            padding: 2rem;
             border-radius: 20px;
             box-shadow: 0 20px 50px rgba(0,0,0,0.1);
-            width: 95%;
+            width: 100%;
             max-width: 650px;
             text-align: center;
         }
-        h1 {
-            color: var(--primary);
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 10px;
-        }
-        .mode-selector {
+        h1 { color: var(--primary); font-size: 1.8rem; margin-bottom: 1rem; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        .tab-selector {
             display: flex;
             background: #edf2f7;
             padding: 5px;
             border-radius: 50px;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
-        .btn-mode {
+        .btn-tab {
             flex: 1;
-            padding: 12px;
+            padding: 10px;
             border: none;
             background: transparent;
             cursor: pointer;
             border-radius: 50px;
             font-weight: bold;
-            color: #718096;
             transition: 0.3s;
+            color: #718096;
         }
-        .btn-mode.active {
-            background: white;
-            color: var(--accent);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-        }
-        /* アニメーション演出 */
-        #loading-view {
-            display: none;
-            padding: 50px 0;
-        }
-        .progress-container {
-            width: 100%;
-            height: 8px;
-            background: #e2e8f0;
-            border-radius: 10px;
-            margin: 20px 0;
-            overflow: hidden;
-        }
-        .progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent), var(--success));
-            width: 0%;
-        }
-        .loading-log { font-family: 'Courier New', monospace; font-size: 0.8rem; color: #718096; }
+        .btn-tab.active { background: white; color: var(--accent); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
 
-        /* 結果エリア */
-        #result-view { min-height: 350px; }
+        #loading-view { display: none; padding: 40px 0; }
+        .progress-container { width: 100%; height: 8px; background: #e2e8f0; border-radius: 10px; margin: 15px 0; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); width: 0%; }
+        .loading-log { font-family: 'Courier New', monospace; font-size: 0.75rem; color: #718096; min-height: 1.2em; }
+
+        /* おみくじ結果 */
         .report-card {
             text-align: left;
-            border: 1px solid #e2e8f0;
+            border: 2px solid #e2e8f0;
             border-radius: 15px;
-            padding: 30px;
+            padding: 25px;
             background: #ffffff;
-            position: relative;
+            animation: fadeIn 0.5s ease-out;
         }
-        .daily-bg {
-            background-image: 
-                linear-gradient(#e1e8ed 1px, transparent 1px),
-                linear-gradient(90deg, #e1e8ed 1px, transparent 1px);
-            background-size: 25px 25px;
-        }
-        .rank-display {
-            font-size: 4rem;
-            font-weight: 900;
-            text-align: center;
-            margin: 10px 0;
-            line-height: 1;
-        }
-        .comment-text {
-            font-size: 1.1rem;
-            line-height: 1.8;
-            margin: 20px 0;
-            padding-left: 15px;
-            border-left: 5px solid var(--accent);
-        }
-        .grid-info {
+        .rank-display { font-size: 3.5rem; font-weight: 900; text-align: center; margin: 5px 0; line-height: 1; }
+        .comment-text { font-size: 1.05rem; line-height: 1.6; margin: 15px 0; padding-left: 12px; border-left: 5px solid var(--accent); }
+
+        /* ガチャ結果グリッド */
+        .gacha-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 20px;
         }
-        .info-item {
+        .gacha-item-box {
+            aspect-ratio: 1;
             background: #f8fafc;
-            padding: 12px;
-            border-radius: 8px;
-            border: 1px solid #edf2f7;
+            border: 2px solid #edf2f7;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+            opacity: 0; /* 最初は非表示 */
+            transform: scale(0.8);
         }
-        .label { font-size: 0.75rem; color: #a0aec0; font-weight: bold; margin-bottom: 5px; display: block; }
-        .val { font-size: 0.95rem; font-weight: bold; color: #2d3748; }
-        .theorem-desc { font-size: 0.8rem; color: #4a5568; font-weight: normal; margin-top: 4px; display: block; }
+        .gacha-item-box.reveal {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .gacha-item-box:hover { border-color: var(--accent); background: #ebf8ff; }
+        .gacha-item-box.selected { border-color: var(--accent); background: #ebf8ff; box-shadow: 0 0 0 2px var(--accent); }
+        
+        .gacha-icon { font-size: 1.8rem; margin-bottom: 2px; }
+        .gacha-tier {
+            font-size: 0.6rem;
+            font-weight: 900;
+            padding: 1px 4px;
+            border-radius: 3px;
+            color: white;
+        }
+
+        /* アイテム詳細エリア */
+        #item-detail-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            text-align: left;
+            display: none;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .detail-name { font-weight: bold; color: var(--primary); margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+        .detail-desc { font-size: 0.85rem; color: #4a5568; line-height: 1.5; }
 
         .action-btn {
             width: 100%;
-            padding: 18px;
+            padding: 16px;
             background: var(--primary);
             color: white;
             border: none;
             border-radius: 12px;
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             font-weight: bold;
             cursor: pointer;
-            margin-top: 25px;
-            box-shadow: 0 5px 0 #1a252f;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #1a252f;
+            transition: 0.1s;
         }
-        .action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1a252f; }
+        .action-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #1a252f; }
+        .action-btn:disabled { background: #cbd5e0; box-shadow: none; cursor: not-allowed; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>理系おみくじ</h1>
+    <h1>理系おみくじ　アイテム10連ガチャ</h1>
     
-    <div class="mode-selector">
-        <button id="mode-rand" class="btn-mode active" onclick="setMode('random')">自由観測</button>
-        <button id="mode-daily" class="btn-mode" onclick="setMode('daily')">定常観測(1日1回)</button>
+    <div class="tab-selector">
+        <button id="tab-omikuji" class="btn-tab active" onclick="switchTab('omikuji')">理系おみくじ</button>
+        <button id="tab-gacha" class="btn-tab" onclick="switchTab('gacha')">10連ガチャ</button>
     </div>
 
     <div id="loading-view">
-        <div class="loading-log" id="log-text">Initializing sensor array...</div>
+        <div class="loading-log" id="log-text">Ready...</div>
         <div class="progress-container"><div class="progress-bar" id="p-bar"></div></div>
-        <div class="loading-log">Monte Carlo Simulation in progress...</div>
     </div>
 
     <div id="result-view">
-        <p style="color:#a0aec0; margin-top:100px;">
-            観測を実行して、波動関数を収縮させてください。
+        <p style="color:#a0aec0; margin-top:80px;">
+            おみくじの観測または資源調達を開始してください。
         </p>
     </div>
 
-    <button id="draw-btn" class="action-btn" onclick="runSimulation()">観測を実行</button>
+    <div id="item-detail-panel">
+        <div class="detail-name"><span id="detail-icon"></span><span id="detail-title">アイテム名</span></div>
+        <div class="detail-desc" id="detail-text">ここに解説が表示されます。</div>
+    </div>
+
+    <button id="main-btn" class="action-btn" onclick="execute()">観測を実行</button>
 </div>
 
 <script>
-let currentMode = 'random';
+let activeTab = 'omikuji';
+let gachaResults = [];
 
+// おみくじデータ（変更なし）
 const fortuneData = {
     "大吉": [
         "室温超伝導が達成されました。あなたの行く手を阻む抵抗はゼロです。",
@@ -180,7 +192,12 @@ const fortuneData = {
         "シュレディンガーの猫は生存状態で確定。不確定性は解消されました。",
         "全ての変数が独立で目的関数が凸集合です。最適解は既に手の中にあります。",
         "ヘリウム並みの安定感。不純な誘惑と反応することなく孤高の幸せを保てます。",
-        "全てのPCRサイクルが効率100%で終了。望んだ通りの増幅が約束されています。"
+        "全てのPCRサイクルが効率100%で終了。望んだ通りの増幅が約束されています。",
+        "P=NP問題が証明されました。今日のあなたの決断は常に最短時間で最適解へ至ります。",
+        "宇宙定数があなたに味方しています。万物が追い風となり加速膨張を助けるでしょう。",
+        "今日のあなたの脳内報酬系はドーパミン受容体との親和性が極大化しています。",
+        "ラグランジアンが完全にバランスしました。無理のない美しい動きが可能です。",
+        "ハミルトン閉路が発見されました。全ての予定を無駄なく回りきることができます。"
     ],
     "中吉": [
         "S/N比が極めて良好です。ノイズの中から幸運のシグナルを確実に抽出できます。",
@@ -192,7 +209,12 @@ const fortuneData = {
         "第一原理計算の結果、今日の運勢は収束しました。安定した一日です。",
         "共鳴構造が安定しています。多少の衝撃では壊れない強固なメンタルを維持できます。",
         "ATP産生量が需要を上回りました。エネルギーに満ち溢れた行動が可能です。",
-        "分散が小さく、期待値通りの結果が得られる堅実な一日になるでしょう。"
+        "分散が小さく、期待値通りの結果が得られる堅実な一日になるでしょう。",
+        "直交基底が揃いました。周囲の意見に惑わされず、独自の軸を保てます。",
+        "オプティカル・フローが安定。視界に入る情報が整理され、処理能力が向上します。",
+        "今日のあなたは、まるでπのように無限の可能性を秘めています。",
+        "電子配置が閉殻構造をとりました。外部からの精神的攻撃に対し不活性です。",
+        "ヤコビアンが正の値。局所的に非常にスムーズな座標変換（環境適応）が可能です。"
     ],
     "小吉": [
         "系は局所的な安定点にあります。大きな変化はありませんが、平穏な状態です。",
@@ -204,7 +226,12 @@ const fortuneData = {
         "ニュートン力学の範囲で予測可能な、安全な軌道を描いて一日が過ぎます。",
         "不斉炭素原子のような、あなただけのユニークな個性が輝くチャンスがあります。",
         "光合成の効率がわずかに向上。自己完結型のエネルギー充足が可能です。",
-        "有効数字の範囲内では、今日のあなたの失敗は「ゼロ」と見なされます。"
+        "有効数字の範囲内では、今日のあなたの失敗は「ゼロ」と見なされます。",
+        "近似計算が実用レベルで成立。細かいミスは気にせず進めて問題ありません。",
+        "量子トンネル効果により、わずかな障壁ならすり抜けることができます。",
+        "標準偏差1σ以内の出来事。驚きはありませんが、計算通りの安心感があります。",
+        "ブラウン管のような、どこか懐かしく温かみのある交流が生まれる予感。",
+        "適度なアクティベーション・エネルギー。少しのきっかけで行動を開始できます。"
     ],
     "末吉": [
         "級数展開の第1項のみで近似可能です。複雑に考えなければ何とかなります。",
@@ -216,7 +243,12 @@ const fortuneData = {
         "ブラウン運動程度の微小な進展があります。止まっていないだけマシです。",
         "緩衝液のような一日。多少のトラブルも周囲が吸収してくれますが、進展も緩慢。",
         "共生関係を大切に。一人の能力よりも、他者との相互作用に頼るのが得策です。",
-        "計算結果にわずかなバイアスがありますが、キャリブレーションで修正可能です。"
+        "計算結果にわずかなバイアスがありますが、キャリブレーションで修正可能です。",
+        "テーラー展開の剰余項が少し大きめ。予測不可能な要素が少し混じります。",
+        "ガスクロマトグラフィーのピークが重なっています。優先順位の整理が必要です。",
+        "系は定常状態にありますが、エネルギー供給はギリギリです。無理は禁物。",
+        "DNAのメチル化が進行中。今は表立った変化よりも、内面的な変化の時期です。",
+        "オーバーフィッティングに注意。過去の成功体験に固執しすぎないように。"
     ],
     "凶": [
         "ヤコビ行列の行列式が0に接近。系の制御が困難になる特異点付近にいます。",
@@ -228,7 +260,12 @@ const fortuneData = {
         "カオス理論の初期値鋭敏性が作用。朝の小さなミスが午後の大惨事を招きます。",
         "遷移状態の障壁が高すぎ、現状を突破するには莫大なコストがかかります。",
         "選択圧が強まっています。生き残るために、望まない変化を強いられるかも。",
-        "計算資源が不足。脳内のメモリが足りず、スタックオーバーフローの危険。"
+        "計算資源が不足。脳内のメモリが足りず、スタックオーバーフローの危険。",
+        "負のフィードバックが強すぎて、やる気が減衰振動を起こしています。",
+        "系の温度が上昇しすぎて、タンパク質（やる気）が変性しかけています。",
+        "インピーダンスの不整合。外部とのコミュニケーションにロスが生じます。",
+        "データの収束が遅く、結論が出ないままタイムアップになる恐れ。",
+        "浮動小数点演算の丸め誤差が蓄積。小さな妥協が大きな間違いを生みます。"
     ],
     "大凶": [
         "おめでとうございます。全プロセスはセグメンテーション違反により強制終了しました。",
@@ -240,125 +277,236 @@ const fortuneData = {
         "全ての反応が平衡に達しました。何も起きない、何も変わらない。時間は停止しました。",
         "遺伝子レベルで全タスクへの耐性を喪失。接触する全ての予定がアレルゲンです。",
         "事象の地平線を越えました。外部からの助言（光）すら、あなたには届きません。",
-        "観測されるまでもなく不運な状態で確定。重ね合わせの余地すらありません。"
+        "観測されるまでもなく不運な状態で確定。重ね合わせの余地すらありません。",
+        "系のポテンシャル障壁が無限大です。物理的に突破不可能な一日です。",
+        "ハルティング問題（停止性問題）。今日のタスクが終わるかどうかは判定不可能です。",
+        "ビット反転が発生。常識が通用しない180度逆転した不条理に直面します。",
+        "ウイルスベクターが暴走。意図しない変更があなたの根幹を書き換えます。",
+        "核融合炉の磁場閉じ込めが失敗。あなたの怒りやストレスがプラズマ化して流出します。"
     ]
 };
 
-const items = ["キムワイプ S-200", "テフロン製撹拌子", "パラフィルム", "ノギス", "マイクロピペット", "液体窒素", "基準分銅", "関数電卓", "無塵衣", "実験ノート"];
-
-const theorems = [
-    {n: "ネーターの定理", d: "対称性があるところ、必ず保存則が存在します。"},
-    {n: "オイラーの等式", d: "全く無関係に見える諸要素が、一つの真理に収束します。"},
-    {n: "中心極限定理", d: "試行回数を増やせば、結果は必ず安定した分布に従います。"},
-    {n: "ベイズの定理", d: "新しい情報（事後確率）を得ることで、確信度が更新されます。"},
-    {n: "ハイゼンベルクの不確定性原理", d: "全てを正確に知ることは不可能です。遊びを大切に。"},
-    {n: "フェルマーの最終定理", d: "証明には時間がかかりますが、真理は常にそこにあります。"},
-    {n: "熱力学第二法則", d: "放置すれば崩壊します。意識的なエネルギー注入が必要です。"},
-    {n: "ハーディ・ワインベルグの法則", d: "理想的な環境下では、あなたの価値は不変です。"},
-    {n: "中心ドグマ", d: "情報の流れは一方向。迷わず突き進むことが肝要です。"},
-    {n: "ル・シャトリエの原理", d: "変化に対し、系はそれを和らげる方向に動きます。"}
+// アイテム100種類
+const gachaItems = [
+    {tier: "N", name: "50mLビーカー", icon: "🥛", desc: "最も基本的な実験器具。注ぎ口があるのが特徴。小物入れにされがち。"},
+    {tier: "N", name: "試験管", icon: "🧪", desc: "化学実験の象徴。加熱したり振り混ぜたり。たまに一輪挿しにされる。"},
+    {tier: "N", name: "薬さじ", icon: "🥄", desc: "粉末薬品を量り取るための匙。ステンレス製。絶妙な「しなり」が重要。"},
+    {tier: "N", name: "攪拌棒", icon: "🥢", desc: "ただのガラスの棒。しかし、溶液を混ぜる、液体を伝わせるなど用途は多彩。"},
+    {tier: "N", name: "駒込ピペット", icon: "💧", desc: "少量の液体を吸い取る。ゴム帽の劣化には注意が必要。"},
+    {tier: "N", name: "時計皿", icon: "🕒", desc: "蒸発させたり、天秤で測る時の受け皿。なぜかいつも少し汚れている。"},
+    {tier: "N", name: "メスシリンダー", icon: "📏", desc: "液体の体積を測る。目盛りは下から読むのが鉄則。"},
+    {tier: "N", name: "三角フラスコ", icon: "📐", desc: "混ぜやすい形状。中和滴定の主役。"},
+    {tier: "N", name: "丸底フラスコ", icon: "🔮", desc: "均一に加熱するのに適した形。マントルヒーターと一緒に使う。"},
+    {tier: "N", name: "洗浄瓶", icon: "🧴", desc: "純水（蒸留水）を入れておく。先端を曲げて使う。"},
+    {tier: "N", name: "ピンセット", icon: "🥢", desc: "細かいものを掴む。精密さが命。"},
+    {tier: "N", name: "シャーレ (ペトリ皿)", icon: "🧫", desc: "微生物培養の舞台。ガラス製とプラスチック製がある。"},
+    {tier: "N", name: "ろうと", icon: "▽", desc: "濾過（ろか）に使う。足の先が斜めなのがミソ。"},
+    {tier: "N", name: "リトマス試験紙", icon: "🚩", desc: "赤と青。酸性とアルカリ性を教える魔法の紙。"},
+    {tier: "N", name: "pH試験紙", icon: "🌈", desc: "色見本と見比べてpHを判定。ロールタイプが使いやすい。"},
+    {tier: "N", name: "乳鉢と乳棒", icon: "🥣", desc: "ゴリゴリと薬品をすり潰す。意外と体力がいる作業。"},
+    {tier: "N", name: "三脚と金網", icon: "⛺", desc: "ガスバーナーで加熱する際の必須セット。"},
+    {tier: "N", name: "るつぼ", icon: "🏺", desc: "高温で加熱するための陶器製容器。ふたをずらして加熱したりする。"},
+    {tier: "N", name: "スポイト", icon: "💧", desc: "一滴一滴が大切。使い捨てのプラスチック製が増えている。"},
+    {tier: "N", name: "ガラス管", icon: "🥢", desc: "熱して曲げて加工する。理系の工作スキルの見せ所。"},
+    {tier: "N", name: "ピペット台", icon: "🪜", desc: "ピペットを立てかけておくためのスタンド。"},
+    {tier: "N", name: "試験管ばさみ", icon: "✂️", desc: "熱い試験管を掴む。木製が一般的。"},
+    {tier: "N", name: "保護メガネ", icon: "🥽", desc: "目を守る。曇り止め加工済みだが、マスクをすると曇る。"},
+    {tier: "N", name: "白衣", icon: "🥼", desc: "理系のユニフォーム。汚れは努力の証（あるいは不器用さの証）。"},
+    {tier: "N", name: "キムタオル", icon: "🧻", desc: "キムワイプより分厚い。大量の液体をこぼした時の救世主。"},
+    {tier: "N", name: "メンディングテープ", icon: "🎞️", desc: "貼っても目立たず、上から文字が書ける。ラベル代わりに便利。"},
+    {tier: "N", name: "油性マジック", icon: "🖋️", desc: "ガラスに直接書ける。アルコールで消せるのが理系の常識。"},
+    {tier: "N", name: "ストップウォッチ", icon: "⏱️", desc: "反応時間を計測。0.01秒を競う実験もある。"},
+    {tier: "N", name: "ピンチコック", icon: "📎", desc: "ゴム管を止めて液体の流れを制御する。"},
+    {tier: "N", name: "ゴム栓", icon: "🕳️", desc: "穴あき、穴なし。サイズ選びが意外と難しい。"},
+    {tier: "N", name: "コルク栓", icon: "🍾", desc: "ゴム栓よりおしゃれ。でも劣化しやすい。"},
+    {tier: "N", name: "点眼瓶", icon: "🧴", desc: "指示薬などを入れておく。少しずつ垂らすのに最適。"},
+    {tier: "N", name: "試験管ブラシ", icon: "🧹", desc: "実験後の洗浄用。底の汚れが落ちないと気が済まない。"},
+    {tier: "N", name: "デシケーター", icon: "🍱", desc: "乾燥状態を保つための容器。重い蓋をずらす感覚が独特。"},
+    {tier: "N", name: "上皿天秤", icon: "⚖️", desc: "分銅を使って重さを測る。指で触っちゃダメ。"},
+    {tier: "N", name: "温度計", icon: "🌡️", desc: "アルコール式か水銀式か。割ると大変なことになる。"},
+    {tier: "N", name: "マグネット回収棒", icon: "🎣", desc: "攪拌子を取り出すための棒。これが無いと指を入れる羽目になる。"},
+    {tier: "N", name: "サンプル瓶", icon: "🫙", desc: "作ったサンプルを保管。ラベル貼りは入念に。"},
+    {tier: "N", name: "ラック", icon: "🪜", desc: "チューブや試験管を並べる。パズルみたいに詰め込む。"},
+    {tier: "N", name: "安全ピペッター", icon: "🎈", desc: "ピペットに付けて液体を吸い上げる。三つのボタン操作に慣れが必要。"},
+    {tier: "N", name: "スライドガラス", icon: "🖼️", desc: "顕微鏡観察のベースプレート。"},
+    {tier: "N", name: "カバーガラス", icon: "🔳", desc: "非常に薄く脆い。割らずに置くのが職人技。"},
+    {tier: "N", name: "スポンジ", icon: "🧽", desc: "洗浄の基本。使い古されると寂しい姿に。"},
+    {tier: "N", name: "バインダー", icon: "📋", desc: "実験データを書き留めるノートを挟む。"},
+    {tier: "N", name: "1円玉 (1g)", icon: "🪙", desc: "身近な1gの基準。天秤の動作確認に。"},
+    {tier: "N", name: "クリップ", icon: "📎", desc: "書類整理から、ちょっとした実験の固定まで。"},
+    {tier: "N", name: "アルミホイル", icon: "🌯", desc: "遮光したり、蓋にしたり。理系の汎用資材。"},
+    {tier: "N", name: "プラスチックカップ", icon: "🥤", desc: "使い捨ての計量容器。便利だが環境負荷も考える。"},
+    {tier: "N", name: "付箋", icon: "🔖", desc: "実験手順のメモや、論文のしおりに。"},
+    {tier: "N", name: "鉛筆", icon: "✏️", desc: "水に濡れても消えない。実は実験ノートの最強ツール。"},
+    
+    {tier: "R", name: "マグネチックスターラー", icon: "🌀", desc: "自動でかき混ぜる装置。回転数が上がる時の音が好き。"},
+    {tier: "R", name: "ボルテックスミキサー", icon: "🌪️", desc: "試験管を押し当てて激しく振る。手が痺れる。"},
+    {tier: "R", name: "電子天秤", icon: "📟", desc: "0.001gまで測れる。風の影響を受けやすい繊細なやつ。"},
+    {tier: "R", name: "ドラフトの照明", icon: "💡", desc: "暗い実験室での希望の光。でも作業は過酷。"},
+    {tier: "R", name: "遠心分離機", icon: "🔄", desc: "比重の差で分離する。バランスが命。ガタガタ鳴ると怖い。"},
+    {tier: "R", name: "恒温槽", icon: "♨️", desc: "一定の温度に保つお風呂。冬場は温まりたくなる。"},
+    {tier: "R", name: "オートクレーブ", icon: "🥘", desc: "高圧蒸気滅菌器。終わった後の独特の匂いが「実験した感」を出す。"},
+    {tier: "R", name: "pHメーター", icon: "📈", desc: "数値をデジタル表示。キャリブレーション（較正）が面倒。"},
+    {tier: "R", name: "デジタルノギス", icon: "📏", desc: "コンマ数ミリの精度で長さを測る。"},
+    {tier: "R", name: "UVライト", icon: "🔦", desc: "見えないものを見えるようにする。日焼けに注意。"},
+    {tier: "R", name: "ホットプレート", icon: "🍳", desc: "加熱の定番。焦げ付かせると後が大変。"},
+    {tier: "R", name: "タイマー (4連)", icon: "⏲️", desc: "複数の実験を同時並行。鳴り響くアラームは理系の日常。"},
+    {tier: "R", name: "真空ポンプ", icon: "💨", desc: "シュルシュルと空気を抜く。オイル交換を忘れずに。"},
+    {tier: "R", name: "冷凍庫 (-20度)", icon: "🧊", desc: "試薬の保管場所。アイスを入れたくなるが厳禁。"},
+    {tier: "R", name: "超音波洗浄機", icon: "〰️", desc: "ジジジジ…という音で汚れを落とす。メガネも洗いたい。"},
+    {tier: "R", name: "デシケーター用シリカゲル", icon: "💎", desc: "青い粒。ピンクになったら加熱して再生。"},
+    {tier: "R", name: "分光光度計のキュベット", icon: "🔳", desc: "透明な四角い容器。指紋を付けたら計測不能。"},
+    {tier: "R", name: "クロマトグラフ用カラム", icon: "🧪", desc: "物質を分離するための筒。詰まると泣ける。"},
+    {tier: "R", name: "バッファー溶液", icon: "🧪", desc: "pHを一定に保つ魔法の液体。自作するのは結構大変。"},
+    {tier: "R", name: "ピペットチップ(滅菌済)", icon: "📦", desc: "整然と並んだ青や黄色のチップ。開ける瞬間の緊張感。"},
+    {tier: "R", name: "耐圧ホース", icon: "🐍", desc: "ガスや水を運ぶ。抜けると大惨事。"},
+    {tier: "R", name: "マグネットセパレーター", icon: "🧲", desc: "磁性ビーズを回収する。生物系の実験で活躍。"},
+    {tier: "R", name: "マルチチャンネルピペット", icon: "🔱", desc: "8本同時に吸える。96ウェルプレートの相棒。"},
+    {tier: "R", name: "レーザーポインター", icon: "🔴", desc: "発表の必需品。たまに光軸合わせに使う。"},
+    {tier: "R", name: "顕微鏡用対物レンズ", icon: "👁️", desc: "高価なレンズ。絶対にぶつけちゃダメ。"},
+    {tier: "R", name: "エタノール洗浄スプレー", icon: "🔫", desc: "どこでも除菌。理系の手荒れの原因。"},
+    {tier: "R", name: "キムワイプホルダー", icon: "🏗️", desc: "壁に設置して使いやすく。実は手作り品が多い。"},
+    {tier: "R", name: "ラボジャッキ", icon: "🪜", desc: "高さを微調整。重い装置を支える力持ち。"},
+    {tier: "R", name: "クランプホルダー", icon: "🛠️", desc: "スタンドに器具を固定。締め付けすぎに注意。"},
+    {tier: "R", name: "分液ろうと", icon: "🍷", desc: "二層に分かれた液体を分ける。振った後のガス抜きが肝。"},
+    
+    {tier: "SR", name: "走査型プローブ顕微鏡", icon: "🕹️", desc: "原子一つ一つをなぞって見る。気の遠くなるような精密さ。"},
+    {tier: "SR", name: "超遠心分離機", icon: "🌀", desc: "数万回転/分。小さな部品が凶器になる恐怖と隣り合わせ。"},
+    {tier: "SR", name: "リアルタイムPCR装置", icon: "🧬", desc: "DNAがの増幅をリアルタイムで監視。解析ソフトが難解。"},
+    {tier: "SR", name: "LC-MS (質量分析装置)", icon: "🖥️", desc: "物質の重さを測って成分を特定。維持費が恐ろしい。"},
+    {tier: "SR", name: "クリーンベンチ", icon: "🌬️", desc: "無菌空間。ここでの作業は姿勢が固定されて腰に来る。"},
+    {tier: "SR", name: "超低温フリーザー (-80度)", icon: "🥶", desc: "開けると白い煙（霧）が。数秒の開放で温度が上がる。"},
+    {tier: "SR", name: "インキュベーター", icon: "🐣", desc: "細胞のゆりかご。CO2濃度と温度の管理は完璧。"},
+    {tier: "SR", name: "3Dプリンター (工業用)", icon: "🖨️", desc: "オリジナルの実験器具を自作。プロトタイピングの神。"},
+    {tier: "SR", name: "グローブボックス", icon: "🧤", desc: "酸素や水分を嫌う物質を扱う。ゴム手袋の操作性が課題。"},
+    {tier: "SR", name: "テスラメーター", icon: "🧲", desc: "磁束密度を測定。目に見えない磁場の力を数値化。"},
+    {tier: "SR", name: "エリプソメーター", icon: "📐", desc: "薄膜の厚さを光の反射で測定。計算式が芸術。"},
+    {tier: "SR", name: "フローサイトメーター", icon: "🌊", desc: "細胞の性質を一個ずつ高速で解析。"},
+    {tier: "SR", name: "凍結乾燥機", icon: "❄️", desc: "水分を飛ばしてカラカラにする。見た目が変わるのが面白い。"},
+    {tier: "SR", name: "原子吸光光度計", icon: "🔥", desc: "金属元素を特定。炎の色が変わるのが幻想的。"},
+    {tier: "SR", name: "オシロスコープ (1GHz)", icon: "〰️", desc: "高速な信号の変化を捉える。波形が美しい。"},
+    
+    {tier: "UR", name: "超伝導量子コンピュータ", icon: "⚛️", desc: "量子重ね合わせを利用した次世代演算器。絶対零度近くで動作。"},
+    {tier: "UR", name: "クライオ電子顕微鏡", icon: "❄️", desc: "タンパク質の構造を原子レベルで解明。ノーベル賞級の発見の友。"},
+    {tier: "UR", name: "核融合実験炉 (ITER)", icon: "☀️", desc: "地上の太陽を作る壮大なプロジェクト。もはや一つの都市。"},
+    {tier: "UR", name: "大型ハドロン衝突型加速器", icon: "⭕", desc: "宇宙誕生の謎に迫る。地下に眠る巨大な円形トンネル。"},
+    {tier: "UR", name: "ジェイムズ・ウェッブ宇宙望遠鏡", icon: "🔭", desc: "深宇宙からの光を捉える、人類の遠い目。"}
 ];
 
-function setMode(mode) {
-    currentMode = mode;
-    document.getElementById('mode-rand').classList.toggle('active', mode === 'random');
-    document.getElementById('mode-daily').classList.toggle('active', mode === 'daily');
-    document.getElementById('result-view').innerHTML = '<p style="color:#a0aec0; margin-top:100px;">観測モードを切り替えました。</p>';
+function switchTab(tab) {
+    activeTab = tab;
+    document.getElementById('tab-omikuji').classList.toggle('active', tab === 'omikuji');
+    document.getElementById('tab-gacha').classList.toggle('active', tab === 'gacha');
+    document.getElementById('main-btn').innerText = tab === 'omikuji' ? '観測を実行' : '資源調達 (10連ガチャ)';
+    document.getElementById('result-view').innerHTML = '<p style="color:#a0aec0; margin-top:80px;">モードを切り替えました。</p>';
+    document.getElementById('item-detail-panel').style.display = 'none';
 }
 
-function runSimulation() {
-    const today = new Date().toLocaleDateString();
-    if (currentMode === 'daily') {
-        const saved = localStorage.getItem('rikei_omikuji_v32');
-        if (saved) {
-            const data = JSON.parse(saved);
-            if (data.date === today) {
-                render(data);
-                return;
-            }
-        }
-    }
-
+function execute() {
     document.getElementById('result-view').style.display = 'none';
+    document.getElementById('item-detail-panel').style.display = 'none';
     document.getElementById('loading-view').style.display = 'block';
-    document.getElementById('draw-btn').disabled = true;
+    document.getElementById('main-btn').disabled = true;
 
     let p = 0;
     const log = document.getElementById('log-text');
     const pBar = document.getElementById('p-bar');
-    const logs = ["Loading Database...", "Generating Random Seeds...", "Collapsing Wavefunctions...", "Calculating Eigenvalues...", "Finalizing Data..."];
+    const logs = activeTab === 'omikuji' 
+        ? ["Loading DB...", "Wavefunction Collapsing...", "Calculating Entropy...", "Converged."]
+        : ["Connecting to Storage...", "Authenticating...", "Analyzing Spectral Data...", "Ready."];
 
     const timer = setInterval(() => {
-        p += 2;
+        p += 10;
         pBar.style.width = p + "%";
-        if (p % 20 === 0) log.innerText = logs[p/20 - 1] || logs[4];
+        if (p % 20 === 0) log.innerText = logs[p/20 - 1] || logs[3];
         if (p >= 100) {
             clearInterval(timer);
-            const result = generateResult();
-            if (currentMode === 'daily') {
-                result.date = today;
-                localStorage.setItem('rikei_omikuji_v32', JSON.stringify(result));
-            }
-            render(result);
+            activeTab === 'omikuji' ? renderOmikuji() : renderGacha();
         }
-    }, 30);
+    }, 50);
 }
 
-function generateResult() {
+function renderOmikuji() {
     const ranks = ["大吉", "中吉", "小吉", "末吉", "凶", "大凶"];
-    const weights = [0.05, 0.15, 0.30, 0.30, 0.15, 0.05];
+    const weights = [0.07, 0.18, 0.30, 0.30, 0.10, 0.05];
     let r = Math.random(), acc = 0, rank = "末吉";
     for (let i = 0; i < ranks.length; i++) {
         acc += weights[i];
         if (r < acc) { rank = ranks[i]; break; }
     }
-    return {
-        rank: rank,
-        comment: fortuneData[rank][Math.floor(Math.random() * 10)],
-        item: items[Math.floor(Math.random() * items.length)],
-        theorem: theorems[Math.floor(Math.random() * theorems.length)],
-        isDaily: currentMode === 'daily'
-    };
-}
-
-function render(data) {
-    document.getElementById('loading-view').style.display = 'none';
-    const view = document.getElementById('result-view');
-    view.style.display = 'block';
-    document.getElementById('draw-btn').disabled = false;
-
+    const comment = fortuneData[rank][Math.floor(Math.random() * fortuneData[rank].length)];
     let color = "#3498db";
-    if (data.rank === "大吉") color = "#e67e22";
-    if (data.rank === "大凶") color = "#c0392b";
-    if (data.rank === "凶") color = "#7f8c8d";
+    if (rank === "大吉") color = "#e67e22";
+    if (rank === "大凶") color = "#c0392b";
 
-    const dailyClass = data.isDaily ? "daily-bg" : "";
-
+    const view = document.getElementById('result-view');
     view.innerHTML = `
-        <div class="report-card ${dailyClass}">
-            <div style="font-size:0.7rem; font-weight:bold; color:${color}; margin-bottom:5px;">
-                ${data.isDaily ? "PRECISE ANALYTICAL REPORT" : "STOCHASTIC OBSERVATION DATA"}
-            </div>
-            <div class="rank-display" style="color:${color}">${data.rank}</div>
-            <div class="comment-text" style="border-color:${color}">${data.comment}</div>
-            
-            <div class="grid-info">
-                <div class="info-item">
-                    <span class="label">ラッキーアイテム</span>
-                    <span class="val">${data.item}</span>
-                </div>
-                <div class="info-item">
-                    <span class="label">ラッキー定理</span>
-                    <span class="val">${data.theorem.n}
-                        <span class="theorem-desc">${data.theorem.d}</span>
-                    </span>
-                </div>
-            </div>
-            ${data.isDaily ? `<p style="font-size:0.7rem; color:#999; margin-top:15px; text-align:right;">
-                ※このデータは24時間固定されます。本日の系は決定論的です。
-            </p>` : ''}
+        <div class="report-card">
+            <div style="font-size:0.7rem; font-weight:bold; color:${color}; margin-bottom:5px;">SYSTEM STATUS: OBSERVATION COMPLETE</div>
+            <div class="rank-display" style="color:${color}">${rank}</div>
+            <div class="comment-text" style="border-color:${color}">${comment}</div>
         </div>
     `;
+    finish();
+}
+
+function renderGacha() {
+    gachaResults = [];
+    for(let i=0; i<10; i++) {
+        const r = Math.random();
+        let targetTier = "N";
+        if (r < 0.05) targetTier = "UR";
+        else if (r < 0.15) targetTier = "SR";
+        else if (r < 0.40) targetTier = "R";
+        const possible = gachaItems.filter(item => item.tier === targetTier);
+        gachaResults.push(possible[Math.floor(Math.random() * possible.length)]);
+    }
+
+    const view = document.getElementById('result-view');
+    view.innerHTML = `<div class="gacha-grid" id="gacha-container"></div>`;
+    const container = document.getElementById('gacha-container');
+
+    gachaResults.forEach((item, idx) => {
+        const box = document.createElement('div');
+        box.className = 'gacha-item-box';
+        box.id = `item-${idx}`;
+        const tierColor = `var(--tier-${item.tier.toLowerCase()})`;
+        box.innerHTML = `
+            <div class="gacha-tier" style="background:${tierColor}">${item.tier}</div>
+            <div class="gacha-icon">${item.icon}</div>
+        `;
+        box.onclick = () => showDetail(idx);
+        container.appendChild(box);
+
+        // 順番に表示させるアニメーション
+        setTimeout(() => {
+            box.classList.add('reveal');
+            if(idx === 9) finish(); // 最後の一つが出たらボタン復帰
+        }, idx * 200);
+    });
+    
+    document.getElementById('loading-view').style.display = 'none';
+    view.style.display = 'block';
+}
+
+function showDetail(idx) {
+    const item = gachaResults[idx];
+    const panel = document.getElementById('item-detail-panel');
+    const boxes = document.querySelectorAll('.gacha-item-box');
+    
+    boxes.forEach(b => b.classList.remove('selected'));
+    document.getElementById(`item-${idx}`).classList.add('selected');
+
+    document.getElementById('detail-icon').innerText = item.icon;
+    document.getElementById('detail-title').innerText = `${item.name} (${item.tier})`;
+    document.getElementById('detail-text').innerText = item.desc;
+    panel.style.display = 'block';
+}
+
+function finish() {
+    document.getElementById('loading-view').style.display = 'none';
+    document.getElementById('result-view').style.display = 'block';
+    document.getElementById('main-btn').disabled = false;
 }
 </script>
 
